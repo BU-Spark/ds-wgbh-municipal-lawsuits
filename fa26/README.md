@@ -54,21 +54,12 @@ To clone and run this project you'll need <a href="https://git-scm.com" target="
 
 ```bash
 # Clone this repository
-$ git clone <!-- TODO: repo link -->
-$ cd <!-- TODO: repo folder -->
-
-# Create a virtual environment and install dependencies
-$ python -m venv .venv
-$ source .venv/bin/activate        # Windows: .venv\Scripts\activate
-$ pip install -r requirements.txt
+$ git clone https://github.com/BU-Spark/ds-wgbh-municipal-lawsuits/
+$ cd fa26
 
 # Download the data from the project Google Drive (see Data Locations)
 # and place it in data/raw/ and data/processed/
 
-# Rebuild the cleaned dataset
-$ python src/cleaning/<!-- TODO: entry-point script -->.py
-
-# Then run the notebooks in notebooks/ in numbered order
 ```
 
 Create a new branch from `dev` and make your changes there.
