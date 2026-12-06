@@ -6,3 +6,4 @@ plotly
 playwright
 psycopg2-binary
 scipy
+statsmodels
