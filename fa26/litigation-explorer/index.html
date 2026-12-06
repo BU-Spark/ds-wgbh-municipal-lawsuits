@@ -121,14 +121,11 @@
       </section>
     </div>
     <section id="mapview" hidden>
-      <h2>Filtered municipality maps</h2>
-      <p class="muted">Counts are matching municipality-case records. Rates use cases per 100,000 person-years across selected calendar years; missing population years produce no rate. Search maps reflect retained candidates.</p>
-      <label class="checkbox"><input id="populationCovered" type="checkbox"> Use only population-covered years for rates</label>
+      <h2>Filtered municipality map</h2>
+      <p class="muted">Counts are matching municipality-case records. The search map reflects retained candidates.</p>
       <div class="map-grid">
         <div><h3>Matching records</h3><svg id="countMap" viewBox="0 0 900 520" role="img" aria-label="Map of matching case records"></svg><div id="countLegend"></div></div>
-        <div><h3>Annualized rate</h3><svg id="rateMap" viewBox="0 0 900 520" role="img" aria-label="Map of matching cases per 100,000 person-years"></svg><div id="rateLegend"></div></div>
       </div>
-      <p id="mapInfo" class="muted"></p>
       <h2>Original statewide overview</h2>
       <button id="originalCounts">Raw defendant counts</button>
       <button id="originalRates">Defendant rates</button>

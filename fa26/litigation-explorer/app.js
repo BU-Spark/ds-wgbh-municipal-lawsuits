@@ -9,7 +9,6 @@ let totalCount = 0;
 let requestNumber = 0;
 let params = '';
 let mapData = [];
-let rateCoverage = null;
 let geography = null;
 let currentCase = null;
 let historyOffset = 0;
@@ -50,7 +49,6 @@ function clearResults() {
   for (const id of ['years', 'towns', 'results']) $(id).replaceChildren();
   $('pagination').textContent = '';
   $('searchAssessment').textContent = '';
-  rateCoverage = null;
   mapData = [];
   if (!$('mapview').hidden) drawMaps();
 }
@@ -60,7 +58,7 @@ async function load(newPage = 1) {
   page = newPage;
   $('status').textContent = 'Loading…';
   try {
-    const response = await fetch(`/api/cases?${params}&page=${page}&population_covered=${$('populationCovered').checked}`);
+    const response = await fetch(`/api/cases?${params}&page=${page}`);
     if (!response.ok) throw Error((await response.json()).detail || `HTTP ${response.status}`);
     const data = await response.json();
     if (request !== requestNumber) return;
@@ -103,7 +101,6 @@ async function load(newPage = 1) {
     }
     $('pagination').textContent = `Page ${page} of ${Math.max(1, Math.ceil(data.total / 50))}`;
     mapData = data.map;
-    rateCoverage = {years: data.map_rate_years, count: data.map_rate_count};
     if (!$('mapview').hidden) drawMaps();
     const status = [`${data.municipalities} municipalities`, `filing years ${data.year_coverage.join('–') || 'none'}`];
     const info = data.info;
@@ -257,34 +254,26 @@ async function drawMaps() {
     catch { return; }
   }
   const values = new Map(mapData.map(row => [String(row.dor_code), row]));
-  for (const [metric, targetId, legendId] of [['count', 'countMap', 'countLegend'], ['rate', 'rateMap', 'rateLegend']]) {
-    const target = $(targetId);
-    target.replaceChildren();
-    const maximum = Math.max(1, ...mapData.map(row => row[metric] || 0));
-    for (const feature of geography.features) {
-      const name = feature.properties.municipality;
-      const row = values.get(String(feature.properties.dor_code));
-      const value = row ? row[metric] : metric === 'count' ? 0 : null;
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      path.setAttribute('d', polygonPath(feature.geometry));
-      path.setAttribute('fill', value === null ? '#d4d4d4' : value === 0 ? '#f3edf5' :
-        `rgb(${Math.round(240 - 67 * Math.sqrt(value / maximum))},${Math.round(218 - 154 * Math.sqrt(value / maximum))},${Math.round(247 - 30 * Math.sqrt(value / maximum))})`);
-      path.setAttribute('tabindex', '0');
-      path.setAttribute('aria-label', `${name}: ${value === null ? 'population coverage unavailable' : value + (metric === 'rate' ? ' per 100,000 person-years' : ' records')}`);
-      path.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
-      path.firstChild.textContent = path.getAttribute('aria-label');
-      path.addEventListener('click', () => filterTown(name));
-      path.addEventListener('keydown', event => { if (event.key === 'Enter') filterTown(name); });
-      target.append(path);
-    }
-    $(legendId).textContent = `Zero: pale · Higher: purple · Missing denominator: gray · Maximum ${maximum.toFixed(metric === 'rate' ? 1 : 0)}`;
+  const target = $('countMap');
+  target.replaceChildren();
+  const maximum = Math.max(1, ...mapData.map(row => row.count || 0));
+  for (const feature of geography.features) {
+    const name = feature.properties.municipality;
+    const row = values.get(String(feature.properties.dor_code));
+    const value = row?.count || 0;
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', polygonPath(feature.geometry));
+    path.setAttribute('fill', value === 0 ? '#f3edf5' :
+      `rgb(${Math.round(240 - 67 * Math.sqrt(value / maximum))},${Math.round(218 - 154 * Math.sqrt(value / maximum))},${Math.round(247 - 30 * Math.sqrt(value / maximum))})`);
+    path.setAttribute('tabindex', '0');
+    path.setAttribute('aria-label', `${name}: ${value} records`);
+    path.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
+    path.firstChild.textContent = path.getAttribute('aria-label');
+    path.addEventListener('click', () => filterTown(name));
+    path.addEventListener('keydown', event => { if (event.key === 'Enter') filterTown(name); });
+    target.append(path);
   }
-  const years = rateCoverage?.years || [];
-  const continuous = years.length && years.at(-1) - years[0] + 1 === years.length;
-  const period = continuous && years.length > 1 ? `${years[0]}–${years.at(-1)}` : years.join(', ');
-  $('mapInfo').textContent = period
-    ? `Rate analysis period ${period}. The rate numerator includes ${rateCoverage.count.toLocaleString()} of ${totalCount.toLocaleString()} matching records based on filing year. Each municipality needs population data for every analysis year.`
-    : 'No population-covered years in the selected search range.';
+  $('countLegend').textContent = `Zero: pale · Higher: purple · Maximum ${maximum.toFixed(0)}`;
 }
 
 function filterTown(name) {
@@ -295,7 +284,6 @@ function filterTown(name) {
 }
 
 $('navCases').onclick = () => showMaps(false);
-$('populationCovered').onchange = () => load(page);
 $('navMaps').onclick = () => showMaps(true);
 $('originalCounts').onclick = () => { $('mapframe').src = '/maps/municipal_defendant_counts.html'; };
 $('originalRates').onclick = () => { $('mapframe').src = '/maps/municipal_defendant_rates.html'; };
