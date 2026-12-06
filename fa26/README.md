@@ -1,81 +1,80 @@
+# Fall 2026 pipeline
 
-<h1 align="center">
-  <br>
-  <a href="https://www.bu.edu/spark/" target="_blank"><img src="https://www.bu.edu/spark/files/2023/08/logo.png" alt="BUSpark" width="200"></a>
-  <br>
-  Project README Template <change to project name>
-  <br>
-</h1>
+Run commands from `fa26`. Install dependencies with `python -m pip install -r requirements.txt`. For DLS downloads, install Chromium with `python -m playwright install chromium`. Database scripts require authorized credentials. See the [dataset docs](../dataset-documentation/README.md).
 
-<h4 align="center">A template for the project readme file. </h4> <change to repo short description>
+- `scripts/dls/` builds the municipal finance and population panel.
+- `scripts/masscourts/` extracts cases, builds the municipal registry, and classifies outcomes.
+- `scripts/validation/` audits registry matches and reviews docket outcomes.
+- `visuals/` contains municipal defendant counts, population-adjusted rates, and empirical Bayes rates.
+- [Litigation explorer](litigation-explorer/README.md) searches cases and docket evidence.
 
-<p align="center">
-  <a href="#key-features">Key Features</a> |
-  <a href="#how-to-use">How To Use</a> |
-  <a href="#project-description">Project Description</a> |
-  <a href="#data-locations">Data Locations</a>
-</p>
+## Script reference
 
-## Key Features
-In this section you will be including a list of key features of your code/project.
+Built-in paths in the table resolve from `fa26`. Relative CLI paths resolve from the working directory.
 
-You should also include a short description of what each part of your code does. (Detailed description in the readme of each directory, if applicable)
-* /path/to/directory - function and description
-  - Key notes
-* /path/to/script - function and description
-  - Key notes
-* Lorem Ipsum - Dolor Sit Amet
-  - Consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
-* Duis Aute Irure Dolor
-  - Excepteur sint occaecat
-* Excepteur Sint Occaecat
-  - Curabitur efficitur, nunc non ultricies gravida, felis purus posuere eros, sed faucibus sapien est nec quam. Nulla at nisl nisl.
- 
-## How To Use
+| Script | Inputs | Outputs |
+| --- | --- | --- |
+| `scripts/dls/download_dls.py` | Public DLS report | `data/raw/dls/schedule_a/` |
+| `scripts/dls/combine_dls.py` | `data/raw/dls/` | Finances, population, quality in `data/processed/dls/`; municipal panel in `data/analysis/` |
+| `scripts/masscourts/build_municipal_registry.py` | Explicit CLI flags | Explicit `--output-dir` |
+| `scripts/masscourts/extract_municipal_cases.py` | Explicit `--registry`, database environment variable | Explicit `--output-dir` (normally `data/processed/masscourts/`) |
+| `scripts/masscourts/extract_case_context.py` | `validation/initial/municipal_entities_uncertain_researched.csv`, `DATABASE_URL` | `validation/case_context/municipal_entity_case_context.csv` |
+| `scripts/masscourts/extract_municipal_entity_case_context.py` | Explicit `--input`, `DATABASE_URL` or `MASSCOURTS_DATABASE_URL` | `validation/case_context/municipal_entity_case_context.csv` by default, or `--output` |
+| `scripts/masscourts/build_litigation_panel.py` | Extracted cases in `LITIGATION_REBUILD_DIR` (defaults to `data/processed/masscourts/`), municipal panel in `data/analysis/` | Litigation panel in `LITIGATION_REBUILD_DIR` |
+| `scripts/merge_litigation_dls.py` | Municipal panel in `data/analysis/`, litigation panel in `LITIGATION_REBUILD_DIR` (defaults to `data/processed/masscourts/`) | Merged panel in `LITIGATION_REBUILD_DIR` |
+| `scripts/plot_litigation_map.py` | Merged panel in `data/processed/` | `visuals/municipal_defendant_*.html` |
+| `scripts/validation/validate_municipal_entities.py` | Original registry in `versions/v33/` | `validation/initial/` |
+| `scripts/validation/validate_high_impact_entities.py` | Original registry in `versions/v33/`, extracted case parties | `validation/initial/` |
+| `scripts/validation/apply_municipal_validation.py` | Review CSV or existing overrides in `validation/case_context/`, original registry in `versions/v33/` | Overrides in `validation/case_context/`; annotations in `validation/initial/` |
+| `scripts/validation/audit_municipal_entities.py` | `versions/v33/` and `versions/v36/` under `--base` (defaults to `data/processed/masscourts/`) | `validation/v36_audit/` by default, or `--out` |
+| `scripts/test.py` | Population in `data/processed/dls/` | Displays population charts |
 
-For the refactored scripts, data locations, and runnable commands, see
-[Script paths after the refactor](docs/script_paths.md).
+All `validation/` and `versions/` paths in the table are beneath
+`data/processed/masscourts/`. Initial validation continues to use v33, and the
+audit compares v33 with v36. Neither step automatically selects a newer version.
+The two case-context extraction scripts produce different schemas under the same
+default filename; choose the extractor appropriate to your workflow.
 
-To clone and run this application, you'll need <a href="https://git-scm.com" target="_blank">Git</a>
-From your command line:
+Build a registry into a new output directory:
 
 ```bash
-# Clone this repository
-$ git clone [repo link]
-
-# Further Instructions
-...
+python scripts/masscourts/build_municipal_registry.py \
+  --candidates data/raw/parties_expanded_v3.csv \
+  --municipalities data/analysis/municipal_panel_2000_2025.csv \
+  --output-dir data/processed/masscourts/versions/rebuilt \
+  --compare-dir data/processed/masscourts/versions/v33 \
+  --overrides data/processed/masscourts/validation/case_context/municipal_entity_case_context_overrides.csv
 ```
 
-Create a new branch from dev, add changes on the new branch you just created.
-
-You will want to look into <a href="https://git-scm.com/docs/git-branch" target="_blank">git branch</a> and <a href="https://git-scm.com/docs/git-checkout" target="_blank">git checkout</a>
+The registry builder uses its current classification rules regardless of the
+output folder name.
 
 ```bash
-# Create and Checkout a new branch if it doesn't exist
-$ git checkout -b your-branch main
-...
+python scripts/validation/audit_municipal_entities.py
+python scripts/masscourts/build_litigation_panel.py
+python scripts/merge_litigation_dls.py
 ```
 
-Open a Pull Request to dev. Add your PM and TPM as reviewers. 
+To build and merge a versioned extraction, run both steps from `fa26`:
 
-At the end of the semester during project wrap up open a final Pull Request to main from dev branch.
- 
-## Project Description
+```bash
+LITIGATION_REBUILD_DIR=data/processed/masscourts/rebuild_v371 \
+  python scripts/masscourts/build_litigation_panel.py
+LITIGATION_REBUILD_DIR=data/processed/masscourts/rebuild_v371 \
+  python scripts/merge_litigation_dls.py
+```
 
-In this section, you should include the project description, either from the client or spark.
+A relative `LITIGATION_REBUILD_DIR` resolves from your current working directory.
+The shared DLS panel always resolves from `fa26/data/analysis/`.
 
-Please make sure it reflects what you see on the documents (project description) you recieved.
+## Outcomes and payments
 
-* Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nulla facilisi. Donec vel nunc at libero ultrices tincidunt. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae; Mauris ut ligula nec risus posuere ultricies at et ligula. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas.
-* Veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+| Scripts in `scripts/masscourts/` | Purpose |
+| --- | --- |
+| `extract_case_outcomes.py`, `classify_municipal_outcomes.py`, `enrich_municipal_outcomes.py`, `integrate_municipal_outcomes.py` | Extract, classify, enrich, and join docket outcomes |
+| `inspect_municipal_actions.py` | Inspect case actions |
+| `classify_municipal_outcomes_v3.py`, `build_analysis_datasets.py`, `analyze_municipal_outliers.py` | Review resolution signals, build the case and fiscal-year panels, and flag exploratory outliers |
+| `extract_municipal_judgement_text.py`, `classify_municipal_judgment_amounts.py`, `refine_municipal_judgments*.py` | Extract judgment evidence and refine monetary award classifications |
+| `extract_municipal_payments.py`, `attribute_municipal_payments.py` | Extract payment mentions and build review queues |
 
-## Data locations
-
-In this section, you should include the location of all of your datasets for the project (if applicable)
-
-<a href="dataset-documentation">Dataset Documentation</a>
-* Location 1: [location]
-  - [description]
-* Location 2: [location]
-  - [description]
+The remaining validation scripts query party judgments, review and resolve case outcomes, finalize municipal validation, and check database connectivity.

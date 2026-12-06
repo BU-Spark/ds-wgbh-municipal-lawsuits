@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Build synchronized case/panel datasets with filing fiscal-year counts."""
+import argparse
+from pathlib import Path
+import pandas as pd
+
+def main():
+ p=argparse.ArgumentParser();p.add_argument('--input',type=Path,default=Path('data/analysis'));p.add_argument('--out',type=Path,default=Path('data/analysis/v3'));a=p.parse_args();d=pd.read_csv(a.input/'municipal_cases.csv',dtype={'case_id':str});v=pd.read_csv(a.out/'municipal_cases_with_outcomes_v3.csv',dtype={'case_id':str});keys=['dor_code','case_id'];assert not d.duplicated(keys).any() and not v.duplicated(keys).any();cols=keys+[c for c in v if c.startswith(('outcome_','v3_'))];d=d.merge(v[cols],on=keys,how='left',validate='one_to_one');d.v3_disposition_type=d.v3_disposition_type.fillna('unknown');dates=pd.to_datetime(d.file_date,errors='coerce');d['filing_fy']=dates.dt.year+(dates.dt.month>=7).astype(int);d.to_csv(a.out/'municipal_cases_v3.csv',index=False);pnl=pd.read_csv(a.input/'municipal_panel_2000_2025.csv');g=d.groupby(['dor_code','filing_fy']);counts=g.agg(case_count=('case_id','size'),defendant_case_count=('has_defendant','sum'),plaintiff_case_count=('has_plaintiff','sum'));ct=pd.crosstab([d.dor_code,d.filing_fy],d.v3_disposition_type).add_prefix('filing_outcome_');counts=counts.join(ct).reset_index().rename(columns={'filing_fy':'year'});pnl=pnl.merge(counts,on=['dor_code','year'],how='left',validate='one_to_one');cc=[c for c in counts if c not in ['dor_code','year']];mask=pnl.year.between(2002,2025);pnl.loc[mask,cc]=pnl.loc[mask,cc].fillna(0);pnl.loc[~mask,cc]=float('nan');pnl['litigation_coverage_assumed']=mask;pnl['defendant_rate_per_10000']=pnl.defendant_case_count/pnl.population.where(pnl.population>0)*10000;pnl.to_csv(a.out/'municipal_litigation_finances_v3.csv',index=False);print('Cases',len(d),'unmatched V3',d.outcome_v2_matched.isna().sum(),'panel',len(pnl))
+if __name__=='__main__':main()

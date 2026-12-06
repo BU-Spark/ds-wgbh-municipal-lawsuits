@@ -31,3 +31,14 @@ venv/
 # Local logs and temporary files
 *.log
 *.tmp
+
+# Generated explorer data and assets
+/litigation-explorer/explorer.building*
+/litigation-explorer/explorer.sqlite*
+/litigation-explorer/explorer_v3.sqlite*
+/litigation-explorer/semantic.npz
+/litigation-explorer/review_pool.csv
+/litigation-explorer/review_pool_v31*.csv
+/litigation-explorer/review_pool_v31*.json
+/litigation-explorer/municipalities.geojson
+/litigation-explorer/maps/*.html

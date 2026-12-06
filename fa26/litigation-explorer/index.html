@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Massachusetts Municipal Litigation Explorer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Massachusetts Municipal Litigation Explorer</h1>
+    <p>Investigative research workspace for GBH using state court records</p>
+  </header>
+  <main>
+    <nav aria-label="Main views">
+      <button id="navCases" aria-current="page">Case explorer</button>
+      <button id="navMaps">Maps</button>
+    </nav>
+    <div id="explorer">
+      <section>
+        <h2>Find cases</h2>
+        <form id="filters">
+          <input id="q" name="q" placeholder="Search docket text, titles, or case numbers" aria-label="Search terms">
+          <div class="filters">
+            <div class="topic-field">
+              <span>Topics</span>
+              <details id="topicPicker">
+                <summary id="topicSummary">All topics</summary>
+                <div class="topic-menu">
+                  <input id="topicSearch" placeholder="Find a topic" aria-label="Find a topic">
+                  <div id="topicChoices"></div>
+                  <label>Selected topic matching
+                    <select name="topic_match" id="topicMatch">
+                      <option value="all">Match all selected topics</option>
+                      <option value="any">Match any selected topic</option>
+                    </select>
+                  </label>
+                </div>
+              </details>
+              <select name="topic" id="topic" multiple hidden></select>
+            </div>
+            <label>Match breadth
+              <select name="tier">
+                <option value="1">Direct only</option>
+                <option value="2">Direct and related</option>
+                <option value="3" selected>Include broad topic evidence</option>
+              </select>
+            </label>
+            <label>Search mode
+              <select name="mode">
+                <option value="keyword">Keyword</option>
+                <option value="semantic">Semantic</option>
+                <option value="hybrid">Hybrid with reranking</option>
+              </select>
+            </label>
+            <label>Municipality
+              <select name="municipality" id="municipality"><option value="">All municipalities</option></select>
+            </label>
+            <label>Municipal role
+              <select name="role">
+                <option value="defendant">Defendant</option>
+                <option value="plaintiff">Plaintiff</option>
+                <option value="all">Any role</option>
+              </select>
+            </label>
+            <label>From filing year <input name="start" type="number" value="2000"></label>
+            <label>To filing year <input name="end" type="number" value="2025"></label>
+            <label>Court case type
+              <select name="type" id="type"><option value="">All types</option></select>
+            </label>
+            <label>Outcome (provisional)
+              <select name="outcome" id="outcome"><option value="">All outcomes</option></select>
+            </label>
+            <label>Sort
+              <select name="sort">
+                <option value="relevance">Relevance</option>
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="municipality">Municipality</option>
+                <option value="type">Case type</option>
+              </select>
+            </label>
+          </div>
+          <label class="checkbox"><input name="include_broad" type="checkbox" value="true"> Include broad investigative leads</label>
+          <div class="actions">
+            <button class="primary">Search cases</button>
+            <button id="export" type="button">Export filtered CSV</button>
+            <button id="clearFilters" type="button">Clear filters</button>
+          </div>
+        </form>
+        <p class="muted">Topic tags and outcomes are provisional evidence leads. Docket coverage is incomplete. Filing filters use calendar years.</p>
+        <p id="topicTierCounts" class="muted" hidden></p>
+      </section>
+      <section class="stats" aria-label="Result counts">
+        <div><span>Municipality-case records</span><strong id="total">—</strong></div>
+        <div><span>Unique court cases</span><strong id="unique">—</strong></div>
+        <div><span>Cases with docket text</span><strong id="covered">—</strong></div>
+        <div id="strongStat" hidden><span id="strongLabel">Strong matches</span><strong id="strong">—</strong></div>
+        <div id="relatedStat" hidden><span id="relatedLabel">Related matches</span><strong id="related">—</strong></div>
+        <div id="broadStat" hidden><span id="broadLabel">Broad leads</span><strong id="broad">—</strong></div>
+      </section>
+      <p id="status" role="status"></p>
+      <p id="searchAssessment" class="muted" role="status"></p>
+      <div class="charts">
+        <section><h2>Filings by calendar year</h2><div id="years"></div></section>
+        <section><h2>Top municipalities</h2><div id="towns"></div></section>
+      </div>
+      <section>
+        <h2>Case results</h2>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>Municipality</th><th>Case number and title</th><th>Filed</th><th>Court type</th><th>Outcome</th><th id="relevanceHeader" hidden>Relevance</th><th></th></tr></thead>
+            <tbody id="results"></tbody>
+          </table>
+        </div>
+        <div class="actions">
+          <button id="previous">Previous</button>
+          <span id="pagination"></span>
+          <button id="next">Next</button>
+        </div>
+      </section>
+    </div>
+    <section id="mapview" hidden>
+      <h2>Filtered municipality map</h2>
+      <p class="muted">Counts are matching municipality-case records. The search map reflects retained candidates.</p>
+      <div class="map-grid">
+        <div><h3>Matching records</h3><svg id="countMap" viewBox="0 0 900 520" role="img" aria-label="Map of matching case records"></svg><div id="countLegend"></div></div>
+      </div>
+      <h2>Original statewide overview</h2>
+      <button id="originalCounts">Raw defendant counts</button>
+      <button id="originalRates">Defendant rates</button>
+      <iframe id="mapframe" title="Original statewide map" loading="lazy"></iframe>
+    </section>
+  </main>
+  <dialog id="detail">
+    <button id="closeDetail">Close</button>
+    <h2 id="detailTitle"></h2>
+    <div id="detailBody"></div>
+  </dialog>
+  <script src="/app.js?v=3.1.2" defer></script>
+</body>
+</html>

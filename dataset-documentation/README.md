@@ -1,130 +1,38 @@
+# Dataset documentation
 
-# Massachusetts Municipal Financial and Population Data
+This top-level folder follows Spark’s repository template and documents both DLS and MassCourts. **MassCourts data stays on the SCC; its documentation stays here in Git.** Paths below are relative to `fa26/` in the working checkout. See [data handling](DATASETDOC.md) and the [script reference](../fa26/README.md).
 
-**Project:** Massachusetts Municipal Lawsuits  
-**Semester:** Fall 2026  
-**Data source:** Massachusetts Department of Revenue, Division of Local Services (DLS)
+## DLS: municipal finances and population
 
-## Dataset Description
+**Source and collection.** We downloaded public Massachusetts Division of Local Services reports: [Schedule A General Fund](https://dls-gw.dor.state.ma.us/reports/rdPage.aspx?rdReport=ScheduleA.GenFund_MAIN) and [municipal population](https://dls-gw.dor.state.ma.us/reports/rdPage.aspx?rdReport=Socioeconomic.Population.population_main). `scripts/dls/download_dls.py` uses Playwright to export revenue and expenditure Excel workbooks for each fiscal year, producing 48 files for 2002–2025. Population for 2000–2024 was downloaded separately as one workbook. Inputs go in `data/raw/dls/`, with Schedule A files under `schedule_a/`.
 
-This dataset contains municipal financial and population information for all 351 cities and towns in Massachusetts. The data was collected to support an investigation of lawsuits involving Massachusetts municipalities, particularly whether lawsuit frequency and outcomes vary with municipal size and financial resources.
+**Processing.** `scripts/dls/combine_dls.py` combines revenue and expenditure records, reshapes population into municipality-year rows, and outer-joins by three-digit DOR code and year. It adds county information and quality flags while preserving reported financial values. Run `python fa26/scripts/dls/combine_dls.py` from the repository root.
 
-The dataset combines Schedule A General Fund revenue and expenditure reports with annual municipal population estimates. The resulting panel covers 2000-2025, although the two sources have different year ranges.
+| File | Contents |
+| --- | --- |
+| `data/processed/dls/municipal_finances_2002_2025.csv` | 8,424 municipality–fiscal-year rows: DOR code, municipality, fiscal year, and reported revenue/expenditure categories and totals. |
+| `data/processed/dls/municipal_population_2000_2024.csv` | 8,775 municipality-year rows with annual population. |
+| `data/analysis/municipal_panel_2000_2025.csv` | 9,126 rows covering 351 municipalities: DOR code, name, county, year, population, financial fields, `has_population`, `has_finances`, and `finance_zero_flag`. |
+| `data/processed/dls/dls_data_quality.csv` | Issue-level records identifying municipality, year, affected field, value, and explanation. |
 
-All raw and processed data is stored in the GitHub repository under the `data/` directory.
+**Limitations.** Population uses calendar years; finances use fiscal years. Finances are missing for 2000–2001 and population for 2025. The documented quality report contains 13 municipality-years with zero revenue and expenditure totals and 80 negative financial values; these are flagged, not corrected.
 
-## Data Sources
+## MassCourts: municipal litigation
 
-The data was obtained from the Massachusetts Division of Local Services (DLS):
+**Source and collection.** The project extracts records from the existing MassCourtsPlus PostgreSQL database using authorized access (`DATABASE_URL` or `MASSCOURTS_DATABASE_URL`). The repository documents this extraction, not the upstream collection of the database. `scripts/masscourts/build_municipal_registry.py` classifies candidate parties from `parties_expanded_v3.csv`, matches them to DLS municipalities, and applies reviewed overrides. Validation scripts review uncertain matches and case context. `extract_municipal_cases.py` uses the matched party IDs to query `case_parties` and `cases`; subsequent scripts retrieve docket actions and judgment evidence.
 
-1. **Schedule A General Fund:** https://dls-gw.dor.state.ma.us/reports/rdPage.aspx?rdReport=ScheduleA.GenFund_MAIN
-   - Municipal revenue and expenditure data
-   - Fiscal years 2002-2025
-   - 351 municipalities
+**Processing.** Matched parties are grouped into municipality-case records, then linked to docket-derived outcomes. Litigation counts are aggregated by fiscal year (July–June) and joined to DLS by DOR code and year. A case involving multiple municipalities can appear once for each municipality.
 
-2. **Municipal Population:** https://dls-gw.dor.state.ma.us/reports/rdPage.aspx?rdReport=Socioeconomic.Population.population_main
-   - Annual municipal population estimates
-   - Years 2000-2024
-   - 351 municipalities
+| Files on the SCC | Contents |
+| --- | --- |
+| `data/processed/masscourts/versions/*/municipal_entities_{matched,review,excluded}.csv` | Party registry: IDs/names, entity type, municipality/DOR code, relationship, match status, reason, confidence, and procedural designation. |
+| `municipal_case_parties.csv` | Municipal party-case associations: case identifiers/title/type, filing date, party ID/name/role, and match information. |
+| `municipal_cases.csv` | One row per DOR code and case ID: case metadata, filing year, municipal party count/roles, and plaintiff/defendant/other/procedural flags. |
+| `municipal_litigation_fy_2002_2025.csv`; `municipal_dispositions_fy_2002_2025.csv` | Municipality-level litigation counts by filing fiscal year and dispositions by disposition fiscal year, respectively. |
+| `municipal_litigation_finances_2000_2025.csv` | Litigation counts joined to the DLS finance/population panel. |
+| `data/analysis/v3/municipal_cases_v3.csv`; `municipal_litigation_finances_v3.csv` | Case-level outcome classifications, evidence and review flags; municipal-year counts, outcome counts, and defendant rates per 10,000 residents. |
+| Outcome, monetary-award, payment-evidence, and validation CSVs | Docket events/text, inferred dispositions, monetary mentions, attribution evidence, and manual-review queues. These are intermediate/review outputs, not confirmed municipal payments. |
 
-Both datasets are publicly available through the Massachusetts Department of Revenue.
+Core extracts and panel outputs normally sit under `data/processed/masscourts/`, including versioned/rebuild directories; analysis outputs sit under `data/analysis/`. See the script reference for overrides.
 
-## Data Collection
-
-We developed `download_dls.py` to automate downloading the Schedule A reports. The script uses Playwright to interact with the DLS reporting interface and export separate Excel files for revenues and expenditures for each fiscal year.
-
-This produced 48 Excel files covering fiscal years 2002-2025. The population data was downloaded separately as a single Excel workbook containing annual population figures for all municipalities.
-
-The original files are stored in `data/raw/dls/` within the repository.
-
-## Data Processing
-
-The `combine_dls.py` script processes the downloaded files and creates a consistent municipality-year panel.
-
-The script:
-
-1. Reads the Schedule A revenue and expenditure workbooks.
-2. Combines the financial records using municipality DOR codes and fiscal years.
-3. Reshapes the population workbook from wide format into one row per municipality and year.
-4. Performs a full outer join between the financial and population datasets using DOR code and year.
-5. Fills county information using each municipality's DOR code.
-6. Checks for duplicate records, missing years, and inconsistent municipality names.
-7. Flags potentially incomplete financial records and negative financial values.
-
-The original reported financial values are preserved.
-
-## Repository Structure
-
-All datasets are included in the repository under the `data/` directory.
-
-```text
-data/
-+-- raw/
-|   +-- dls/
-|       +-- schedule_a/
-|       |   +-- *.xlsx
-|       +-- population.xlsx
-+-- processed/
-    +-- municipal_finances_2002_2025.csv
-    +-- municipal_population_2000_2024.csv
-    +-- municipal_panel_2000_2025.csv
-    +-- dls_data_quality.csv
-```
-
-## Processed Files
-
-The processing script produces four CSV files in `data/processed/`:
-
-| File | Description | Rows |
-|---|---|---:|
-| `municipal_finances_2002_2025.csv` | Combined Schedule A revenues and expenditures | 8,424 |
-| `municipal_population_2000_2024.csv` | Annual municipal population data | 8,775 |
-| `municipal_panel_2000_2025.csv` | Combined financial and population panel | 9,126 |
-| `dls_data_quality.csv` | Records flagged for potential data-quality issues | 93 |
-
-The primary dataset is `municipal_panel_2000_2025.csv`. Each row represents one municipality-year observation, identified by its three-digit DOR code and year.
-
-The panel includes municipality name, county, population, financial categories, and indicators showing whether population and financial records are available.
-
-## Data Quality and Limitations
-
-The datasets have different coverage periods. Population data begins in 2000 and ends in 2024, while Schedule A financial data begins in 2002 and ends in 2025. As a result, financial data is unavailable for 2000-2001 and population data is unavailable for 2025. Both sources overlap during 2002-2024.
-
-There are also several issues in the financial reports:
-
-- **13 municipality-year records** have both total revenues and total expenditures reported as zero. These may represent incomplete submissions rather than actual zero spending.
-- **80 negative financial values** appear across revenue and expenditure categories. These may be legitimate accounting adjustments, but their meaning has not been individually verified.
-- Population data is reported by calendar year, while Schedule A uses fiscal years. Matching the year labels does not mean the underlying reporting periods are identical.
-
-These issues are documented in `data/processed/dls_data_quality.csv`. The combined panel includes `finance_zero_flag`, `has_population`, and `has_finances` to help identify records that should be excluded or reviewed for particular analyses.
-
-No questionable financial values were automatically corrected or removed.
-
-## Reproducibility
-
-The data collection and processing scripts are included in the repository:
-
-- `download_dls.py` - downloads Schedule A Excel reports.
-- `combine_dls.py` - combines financial and population data and generates the data-quality report.
-
-The original datasets are already included under `data/raw/dls/`. To regenerate the processed datasets, run the following command from the repository root:
-
-```bash
-python combine_dls.py
-```
-
-The processing script uses only the Python standard library. Downloading the Schedule A reports requires Playwright and a working browser environment.
-
-## Intended Use
-
-The dataset will be used alongside court records obtained through OpenCourt or other Massachusetts court data sources.
-
-Potential analyses include comparing lawsuit frequency across municipalities, normalizing lawsuit counts by population, examining relationships between municipal spending and litigation, and comparing municipalities with similar financial resources.
-
-The financial and population data alone does not identify lawsuits or establish any relationship between municipal finances and litigation outcomes. Those analyses will require matching court records to municipalities and accounting for differences in reporting coverage.
-
-## Future Work
-
-The next step is to integrate municipal lawsuit records once the relevant court data becomes available. This will require standardizing municipality names, matching defendants to DOR codes, and determining which cases should count as lawsuits involving municipal governments.
-
-Additional work may include investigating the flagged financial records, obtaining more recent population estimates, and identifying financial measures most appropriate for comparing municipalities.
+**Limitations.** Municipal matches and docket-based outcomes require review. FY 2002–2025 is an assumed analysis window, not proof of complete court coverage. Missing outcomes are unknown; a dollar amount or settlement mention does not establish that a municipality paid it.
