@@ -11,6 +11,7 @@
 <p align="center">
   <a href="#key-features">Key Features</a> |
   <a href="#how-to-use">How To Use</a> |
+  <a href="#running-the-pipeline">Pipeline</a> |
   <a href="#project-description">Project Description</a> |
   <a href="#key-findings-fall-2026">Key Findings</a> |
   <a href="#data-locations">Data Locations</a> |
@@ -29,24 +30,29 @@
 * A statewide analysis of litigation patterns: case-type mix, outcome rates, trends over time, and a comparison between Gateway Cities and the rest of the state.
 * A deeper case-level analysis of municipalities chosen from the statewide findings and client feedback, with per-capita and per-budget comparisons and outlier flags.
 * An internal dashboard (Google Looker Studio) with geographic and time views and links back to the underlying case and docket numbers, so reporters can fact-check.
+* A [litigation explorer](fa26/litigation-explorer/README.md) for searching cases and docket evidence.
 * A final report and presentation with a statistical summary of the findings.
 
 **Repository structure**
 
-
 ```
-├──fa26
-  ├── data/
-  │   ├── 
-  ├── notebooks/  
-  │   ├──           
-  ├── dataset-documentation
-  │   ├── 
-  ├── requirements.txt
-  └── README.md
+ds-wgbh-municipal-lawsuits/
+├── dataset-documentation/      # Dataset docs and field definitions
+└── fa26/                       # Fall 2026 pipeline (run all commands from here)
+    ├── data/
+    │   ├── raw/                # DLS downloads, MassCourts party candidates
+    │   ├── processed/
+    │   │   ├── dls/            # Finances, population, quality
+    │   │   └── masscourts/     # Extracted cases, registry versions, validation
+    │   └── analysis/           # Municipal DLS panel
+    ├── scripts/
+    │   ├── dls/                # Municipal finance and population panel
+    │   ├── masscourts/         # Case extraction, municipal registry, outcomes
+    │   └── validation/         # Registry match audits, docket outcome review
+    ├── litigation-explorer/    # Case and docket search tool
+    ├── visuals/                # Defendant counts, population-adjusted and empirical Bayes rates
+    └── requirements.txt
 ```
-
-* TBD WHEN FINAL SCC/GITHUB IS ORGANIZED
 
 ## How To Use
 
@@ -55,12 +61,21 @@ To clone and run this project you'll need <a href="https://git-scm.com" target="
 ```bash
 # Clone this repository
 $ git clone https://github.com/BU-Spark/ds-wgbh-municipal-lawsuits/
-$ cd fa26
+$ cd ds-wgbh-municipal-lawsuits/fa26
+
+# Install dependencies
+$ python -m pip install -r requirements.txt
+
+# For DLS downloads, install Chromium
+$ python -m playwright install chromium
 
 # Download the data from the project Google Drive (see Data Locations)
 # and place it in data/raw/ and data/processed/
-
 ```
+
+Database scripts require authorized credentials, supplied through the `DATABASE_URL` or `MASSCOURTS_DATABASE_URL` environment variable. See the [dataset docs](dataset-documentation/README.md).
+
+### Contributing
 
 Create a new branch from `dev` and make your changes there.
 See <a href="https://git-scm.com/docs/git-branch" target="_blank">git branch</a> and <a href="https://git-scm.com/docs/git-checkout" target="_blank">git checkout</a>.
@@ -73,6 +88,85 @@ $ git checkout -b your-branch dev
 Open a Pull Request to `dev` and add your PM and TPM as reviewers.
 
 At the end of the semester, during project wrap-up, open a final Pull Request from `dev` to `main`.
+
+## Running the Pipeline
+
+Run all commands from `fa26`.
+
+### Script reference
+
+Built-in paths in the table resolve from `fa26`. Relative CLI paths resolve from the working directory.
+
+| Script | Inputs | Outputs |
+| --- | --- | --- |
+| `scripts/dls/download_dls.py` | Public DLS report | `data/raw/dls/schedule_a/` |
+| `scripts/dls/combine_dls.py` | `data/raw/dls/` | Finances, population, quality in `data/processed/dls/`; municipal panel in `data/analysis/` |
+| `scripts/masscourts/build_municipal_registry.py` | Explicit CLI flags | Explicit `--output-dir` |
+| `scripts/masscourts/extract_municipal_cases.py` | Explicit `--registry`, database environment variable | Explicit `--output-dir` (normally `data/processed/masscourts/`) |
+| `scripts/masscourts/extract_case_context.py` | `validation/initial/municipal_entities_uncertain_researched.csv`, `DATABASE_URL` | `validation/case_context/municipal_entity_case_context.csv` |
+| `scripts/masscourts/extract_municipal_entity_case_context.py` | Explicit `--input`, `DATABASE_URL` or `MASSCOURTS_DATABASE_URL` | `validation/case_context/municipal_entity_case_context.csv` by default, or `--output` |
+| `scripts/masscourts/build_litigation_panel.py` | Extracted cases in `LITIGATION_REBUILD_DIR` (defaults to `data/processed/masscourts/`), municipal panel in `data/analysis/` | Litigation panel in `LITIGATION_REBUILD_DIR` |
+| `scripts/merge_litigation_dls.py` | Municipal panel in `data/analysis/`, litigation panel in `LITIGATION_REBUILD_DIR` (defaults to `data/processed/masscourts/`) | Merged panel in `LITIGATION_REBUILD_DIR` |
+| `scripts/plot_litigation_map.py` | Merged panel in `data/processed/` | `visuals/municipal_defendant_*.html` |
+| `scripts/validation/validate_municipal_entities.py` | Original registry in `versions/v33/` | `validation/initial/` |
+| `scripts/validation/validate_high_impact_entities.py` | Original registry in `versions/v33/`, extracted case parties | `validation/initial/` |
+| `scripts/validation/apply_municipal_validation.py` | Review CSV or existing overrides in `validation/case_context/`, original registry in `versions/v33/` | Overrides in `validation/case_context/`; annotations in `validation/initial/` |
+| `scripts/validation/audit_municipal_entities.py` | `versions/v33/` and `versions/v36/` under `--base` (defaults to `data/processed/masscourts/`) | `validation/v36_audit/` by default, or `--out` |
+| `scripts/test.py` | Population in `data/processed/dls/` | Displays population charts |
+
+All `validation/` and `versions/` paths in the table are beneath
+`data/processed/masscourts/`. Initial validation continues to use v33, and the
+audit compares v33 with v36. Neither step automatically selects a newer version.
+The two case-context extraction scripts produce different schemas under the same
+default filename; choose the extractor appropriate to your workflow.
+
+### Build a registry
+
+Build a registry into a new output directory:
+
+```bash
+python scripts/masscourts/build_municipal_registry.py \
+  --candidates data/raw/parties_expanded_v3.csv \
+  --municipalities data/analysis/municipal_panel_2000_2025.csv \
+  --output-dir data/processed/masscourts/versions/rebuilt \
+  --compare-dir data/processed/masscourts/versions/v33 \
+  --overrides data/processed/masscourts/validation/case_context/municipal_entity_case_context_overrides.csv
+```
+
+The registry builder uses its current classification rules regardless of the
+output folder name.
+
+### Audit, build and merge
+
+```bash
+python scripts/validation/audit_municipal_entities.py
+python scripts/masscourts/build_litigation_panel.py
+python scripts/merge_litigation_dls.py
+```
+
+To build and merge a versioned extraction, run both steps from `fa26`:
+
+```bash
+LITIGATION_REBUILD_DIR=data/processed/masscourts/rebuild_v371 \
+  python scripts/masscourts/build_litigation_panel.py
+LITIGATION_REBUILD_DIR=data/processed/masscourts/rebuild_v371 \
+  python scripts/merge_litigation_dls.py
+```
+
+A relative `LITIGATION_REBUILD_DIR` resolves from your current working directory.
+The shared DLS panel always resolves from `fa26/data/analysis/`.
+
+### Outcomes and payments
+
+| Scripts in `scripts/masscourts/` | Purpose |
+| --- | --- |
+| `extract_case_outcomes.py`, `classify_municipal_outcomes.py`, `enrich_municipal_outcomes.py`, `integrate_municipal_outcomes.py` | Extract, classify, enrich, and join docket outcomes |
+| `inspect_municipal_actions.py` | Inspect case actions |
+| `classify_municipal_outcomes_v3.py`, `build_analysis_datasets.py`, `analyze_municipal_outliers.py` | Review resolution signals, build the case and fiscal-year panels, and flag exploratory outliers |
+| `extract_municipal_judgement_text.py`, `classify_municipal_judgment_amounts.py`, `refine_municipal_judgments*.py` | Extract judgment evidence and refine monetary award classifications |
+| `extract_municipal_payments.py`, `attribute_municipal_payments.py` | Extract payment mentions and build review queues |
+
+The remaining validation scripts query party judgments, review and resolve case outcomes, finalize municipal validation, and check database connectivity.
 
 ## Project Description
 
@@ -105,24 +199,25 @@ GBH News' Investigations and Equity and Justice Unit wants to understand how oft
 
 **Client:** GBH News — Jenifer McKim (Senior Editor, Center for Investigative Reporting and Equity and Justice Unit), Liz Neisloss, Christopher Burrell.
 
-**Tech stack:** Python, PyMuPDF (PACER PDFs), Google Looker Studio.
+**Tech stack:** Python, Playwright (DLS downloads), PyMuPDF (PACER PDFs), Google Looker Studio.
 
 ## Dashboard
 
-* **Looker Studio dashboard:** 
+* **Looker Studio dashboard:** <a href="https://datastudio.google.com/s/j6GV2wlT_d4">Looker Studio Dashboard</a>
 * Data source(s) behind the dashboard:
- - MassCourts is on SCC
- - DLS is on Google Drive
-
+  - MassCourts is on SCC
+  - DLS is on Google Drive
 
 ## Data Locations
 
-Full field definitions: <a href="docs/data_dictionary.md">Dataset Documentation</a>
+Full field definitions: <a href="dataset-documentation/README.md">Dataset Documentation</a>
 
-* **MassCourts (Held on SCC):**  
-  - Case-level parties, case type, filing date and docket text for 2006–2024.  individual cases by docket number.
-* **DLS(Division of Local Services) Municipal Databank (Held on Google Drive):** 
+* **MassCourts (held on SCC):**
+  - Case-level parties, case type, filing date and docket text for 2006–2024, with individual cases by docket number.
+  - Processed outputs live in `fa26/data/processed/masscourts/`.
+* **DLS (Division of Local Services) Municipal Databank (held on Google Drive):**
   - Population and finance figures used for population and financial insights.
+  - Raw downloads go in `fa26/data/raw/dls/`; processed outputs in `fa26/data/processed/dls/`; the municipal panel in `fa26/data/analysis/`.
 
 ## Handoff Notes for the Next Team
 
@@ -144,9 +239,9 @@ Full field definitions: <a href="docs/data_dictionary.md">Dataset Documentation<
 * **Case types:** court categories describe the filing, not what the case was actually about.
 * **Data entry:** court records depend on how clerks enter them, so a lot is unrecorded or inconsistent.
 
-### Recommended next tasks 
+### Recommended next tasks
 * **Get payout data.** Request town settlement records (public records requests to municipalities), starting with Gateway Cities and the outlier towns.
-* **Add federal court data.** Search RECAP/CourtListener first (free) for civil rights and police misconduct suits naming MA municipalities, then decide with the client whether paid PACER pulls are worth it. 
+* **Add federal court data.** Search RECAP/CourtListener first (free) for civil rights and police misconduct suits naming MA municipalities, then decide with the client whether paid PACER pulls are worth it.
 * **Dig into the outliers.** Look up individual cases in MassCourts for the outlier towns (Nantucket and other Cape Cod and Islands towns, Malden's agreements for judgment, Boston/Springfield/Worcester volume) to find the specific stories.
 * **Improve outcome classification.** Reduce the roughly one-third of cases with no clear outcome, and separate real dismissals from cases that settled and were then dismissed.
 * **Fix seasonal-population bias.** Try a seasonal or housing-unit-based denominator for Cape Cod and Islands towns.
