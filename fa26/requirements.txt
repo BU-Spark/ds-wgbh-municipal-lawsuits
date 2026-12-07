@@ -1,0 +1,9 @@
+geopandas
+matplotlib
+numpy
+pandas
+plotly
+playwright
+psycopg2-binary
+scipy
+statsmodels

@@ -1,0 +1,44 @@
+# Research datasets — private
+/data/
+
+# Database credentials and local configuration
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# macOS and editor files
+.DS_Store
+.vscode/
+.idea/
+
+# Generated figures and tables
+/analysis/figures/
+/analysis/tables/
+
+# Local logs and temporary files
+*.log
+*.tmp
+
+# Generated explorer data and assets
+/litigation-explorer/explorer.building*
+/litigation-explorer/explorer.sqlite*
+/litigation-explorer/explorer_v3.sqlite*
+/litigation-explorer/semantic.npz
+/litigation-explorer/review_pool.csv
+/litigation-explorer/review_pool_v31*.csv
+/litigation-explorer/review_pool_v31*.json
+/litigation-explorer/municipalities.geojson
+/litigation-explorer/maps/*.html
