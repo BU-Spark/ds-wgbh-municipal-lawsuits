@@ -51,6 +51,8 @@ ds-wgbh-municipal-lawsuits/
     │   └── validation/         # Registry match audits, docket outcome review
     ├── litigation-explorer/    # Case and docket search tool
     ├── visuals/                # Defendant counts, population-adjusted and empirical Bayes rates
+    ├── sambisha_data_analysis.ipynb        # DLS context: spending per resident and general-government share by town size (FY2010–2024)
+    ├── sambisha_litigation_analysis.ipynb  # Housing court cases, Gateway Cities vs. similar-size cities (FY2018–2024)
     └── requirements.txt
 ```
 
