@@ -39,6 +39,15 @@
 ds-wgbh-municipal-lawsuits/
 ├── dataset-documentation/      # Dataset docs and field definitions
 └── fa26/                       # Fall 2026 pipeline (run all commands from here)
+    ├── Notebooks/
+    │   ├── sambisha_data_analysis.ipynb        # DLS context: spending per resident and general-government share by town size (FY2010–2024)
+    │   ├── sambisha_litigation_analysis.ipynb  # Housing court cases, Gateway Cities vs. similar-size cities (FY2018–2024)
+    │   ├── MunicipalLitagationFYandFinances.ipynb # Exploring the financial data
+    │   ├── MunicpalityData.ipynb # Looking at case types, comparing with Gateway Cities and looking at how per population changes the results
+    │   ├── gateway_income_analysis.ipynb # Exploring the income Gateway City data
+    │   ├── gateway_litigation_analysis.ipynb # Using keywords to further explore Mass Courts Data
+    │   ├── mass_courts_exploratory_analysis.ipynb # Beginning exploration of Mass Courts Data
+    │   ├── outcome_analysis.ipynb #Analyzing the outcomes of cases, classifying judgments, settlements, etc.
     ├── data/
     │   ├── raw/                # DLS downloads, MassCourts party candidates
     │   ├── processed/
