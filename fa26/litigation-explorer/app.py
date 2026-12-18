@@ -13,12 +13,15 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from auth import BasicAuthMiddleware, basic_auth_credentials
 from evidence import GROUPS, interpret
 from enrich_outcomes import attribute_outcomes
 from retrieval import keyword_hits, rank_cases
 
 BASE = Path(__file__).parent
+
 app = FastAPI(title="Municipal Litigation Explorer")
+app.add_middleware(BasicAuthMiddleware, credentials=basic_auth_credentials())
 
 
 @lru_cache(maxsize=1)

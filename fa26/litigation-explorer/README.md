@@ -83,10 +83,24 @@ service's root directory at `/` and its build/start command overrides empty;
 Railway detects the Dockerfile. The server listens on Railway's `PORT`.
 No volume or separate database service is required for these read-only indexes.
 
+Before generating a public domain, add both of these service variables in
+Railway. Use a unique, randomly generated password and share it only through an
+approved channel:
+
+```text
+BASIC_AUTH_USERNAME=<client username>
+BASIC_AUTH_PASSWORD=<client password>
+```
+
+When both variables are set, HTTP Basic Authentication protects every route,
+including the API, exports, documentation, and static assets. If only one is
+set, the application refuses to start. Authentication is disabled when both are
+unset so the existing local development workflow continues to work.
+
 After deployment, open **Settings → Networking → Generate Domain**. The app
-currently has no login, so anyone who can reach that domain can access its data
-and exports. For a restricted audience, configure access control before exposing
-the service.
+will prompt for the configured Basic Auth credentials. Treat Basic Auth as a
+temporary access control and retain Railway's HTTPS endpoint; credentials are
+only encoded, not encrypted, in the HTTP authorization header.
 
 The package records SHA-256 hashes for every deployed file and local reference
 results for the building-permit query in all three search modes. The image build

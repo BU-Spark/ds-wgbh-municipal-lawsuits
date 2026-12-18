@@ -12,7 +12,8 @@ from packaging.utils import canonicalize_name
 
 BASE = Path(__file__).resolve().parent
 FILES = (
-    "Dockerfile", "requirements.txt", "app.py", "app.js", "index.html",
+    "Dockerfile", "requirements.txt", "app.py", "auth.py", "app.js",
+    "index.html",
     "style.css", "evidence.py", "enrich_outcomes.py", "retrieval.py",
     "inference.py", "semantic.py", "explorer.sqlite", "explorer_v3.sqlite",
     "municipalities.geojson", "maps/municipal_defendant_counts.html",
