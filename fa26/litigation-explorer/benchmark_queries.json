@@ -1,0 +1,179 @@
+[
+  {
+    "query": "Municipal employees fired because of their race",
+    "reviewed_case": "1881CV02411",
+    "label": 0,
+    "id": "q01",
+    "split": "development"
+  },
+  {
+    "query": "Police officers using excessive force during arrests",
+    "reviewed_case": "0784CV03687",
+    "label": 0,
+    "id": "q02",
+    "split": "development"
+  },
+  {
+    "query": "Students denied special education services",
+    "reviewed_case": "1081CV04657",
+    "label": 1,
+    "id": "q03",
+    "split": "development"
+  },
+  {
+    "query": "Town refusing to grant a building permit",
+    "reviewed_case": "0683CV01194",
+    "label": 2,
+    "id": "q04",
+    "split": "development"
+  },
+  {
+    "query": "City employee sexually harassed by a supervisor",
+    "reviewed_case": "1979CV00638",
+    "label": 0,
+    "id": "q05",
+    "split": "development"
+  },
+  {
+    "query": "Municipality failed to disclose public records",
+    "reviewed_case": "1584CV01807",
+    "label": 3,
+    "id": "q06",
+    "split": "development"
+  },
+  {
+    "query": "Town employee retaliated against for reporting misconduct",
+    "id": "q07",
+    "split": "held-out"
+  },
+  {
+    "query": "Police unlawfully searched a resident's home",
+    "id": "q08",
+    "split": "held-out"
+  },
+  {
+    "query": "Wrongful arrest without probable cause",
+    "id": "q09",
+    "split": "held-out"
+  },
+  {
+    "query": "School failed to provide disability accommodations",
+    "id": "q10",
+    "split": "held-out"
+  },
+  {
+    "query": "Age discrimination in municipal hiring",
+    "id": "q11",
+    "split": "held-out"
+  },
+  {
+    "query": "Religious discrimination against a city employee",
+    "id": "q12",
+    "split": "held-out"
+  },
+  {
+    "query": "Town denied a zoning special permit",
+    "id": "q13",
+    "split": "held-out"
+  },
+  {
+    "query": "Municipality took private property by eminent domain",
+    "id": "q14",
+    "split": "held-out"
+  },
+  {
+    "query": "City violated the open meeting law",
+    "id": "q15",
+    "split": "held-out"
+  },
+  {
+    "query": "Public procurement bid protest",
+    "id": "q16",
+    "split": "held-out"
+  },
+  {
+    "query": "Municipal worker unpaid overtime wages",
+    "id": "q17",
+    "split": "held-out"
+  },
+  {
+    "query": "Resident injured on a poorly maintained sidewalk",
+    "id": "q18",
+    "split": "held-out"
+  },
+  {
+    "query": "Housing authority discriminated against tenant",
+    "id": "q19",
+    "split": "held-out"
+  },
+  {
+    "query": "Contractor sued city for breach of contract",
+    "id": "q20",
+    "split": "held-out"
+  },
+  {
+    "query": "City default judgment in a property tax case",
+    "id": "q21",
+    "split": "held-out"
+  },
+  {
+    "query": "Student suspended without due process",
+    "id": "q22",
+    "split": "held-out"
+  },
+  {
+    "query": "Environmental wetlands permit dispute",
+    "id": "q23",
+    "split": "held-out"
+  },
+  {
+    "query": "Police officer denied promotion because of sex",
+    "id": "q24",
+    "split": "held-out"
+  },
+  {
+    "query": "City records",
+    "filters": {
+      "municipality": "Boston"
+    },
+    "id": "q25",
+    "split": "held-out"
+  },
+  {
+    "query": "Retaliation against a firefighter for petitioning municipal officials",
+    "filters": {
+      "start": 2015,
+      "end": 2020
+    },
+    "id": "q26",
+    "split": "held-out"
+  },
+  {
+    "query": "Municipal employee demoted for refusing to falsify a water quality report",
+    "id": "q27",
+    "split": "held-out"
+  },
+  {
+    "query": "Permit appeal",
+    "filters": {
+      "municipality": "Webster",
+      "start": 2015,
+      "end": 2020
+    },
+    "id": "q28",
+    "split": "held-out"
+  },
+  {
+    "query": "Negligence and municipal liability",
+    "id": "q29",
+    "split": "held-out"
+  },
+  {
+    "query": "City plaintiff seeking enforcement of zoning bylaws",
+    "filters": {
+      "role": "plaintiff"
+    },
+    "id": "q30",
+    "split": "held-out"
+  }
+]
